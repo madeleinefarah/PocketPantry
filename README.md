@@ -95,3 +95,10 @@ Add local notifications that remind the user when an item becomes *Soon*, and a 
 
 - Screen recording: *(link)*
 - APK: *(link)*
+
+### Install on a physical Android phone
+
+Download the APK using the link at the bottom of this README.
+Open the downloaded APK on the Android device and install it.
+Flutter, Android Studio, an emulator, and USB debugging are not
+required when installing the prebuilt APK.
