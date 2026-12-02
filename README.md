@@ -102,3 +102,20 @@ Download the APK using the link at the bottom of this README.
 Open the downloaded APK on the Android device and install it.
 Flutter, Android Studio, an emulator, and USB debugging are not
 required when installing the prebuilt APK.
+
+## Android build troubleshooting
+
+The following Android components were required for my
+Windows release build:
+
+- Android SDK Platform 35
+- Android SDK Platform 36
+- NDK 28.2.13676358
+- CMake 3.22.1
+
+If automatic NDK installation fails, install the required
+version manually through Android Studio's SDK Manager,
+under SDK Tools > Show Package Details.
+
+The first release build may take longer because Gradle
+downloads the required dependencies.
