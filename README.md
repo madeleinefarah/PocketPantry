@@ -1,126 +1,167 @@
-# PocketPantry — GIN528 Mobile Programming, Final Exam Part 1
+# PocketPantry — GIN528 Mobile Programming
 
-**Student:** Madeleine Farah
-**Student ID:** 202300724
-**Course:** GIN528 – Mobile Programming (Fall 2026/2027) · Professor Charbel Fares
+**Final Exam – Part 1**  
+**Student:** Madeleine Farah  
+**Student ID:** 202300724  
+**Course:** GIN528 – Mobile Programming (Fall 2026/2027)  
+**Professor:** Charbel Fares
 
-PocketPantry lets a student record the food they have at home and shows what expires soon, so they use it in time.
+## Overview
 
-## My rules (from student ID 202300724)
+PocketPantry is a Flutter mobile application that helps students keep track of the food they have at home, identify products that are approaching their expiration dates, and reduce food waste.
+
+The application provides a pantry inventory with color-coded expiry statuses, food item management, optional barcode lookup using Open Food Facts, and persistent local storage.
+
+## Personalized rules (Student ID: 202300724)
 
 | Rule | Calculation | Result |
-|---|---|---|
-| A. Soon threshold | Last digit is **4** → table: 4 or 9 → 6 days | **6 days** |
-| B. Sort order | Second-to-last digit is **2**, which is even | **By expiry date** (fewest days left first; same days left → A–Z by name) |
-| C. Extra field | 2+0+2+3+0+0+7+2+4 = **20**; 20 ÷ 3 = 6 remainder **2** | **Quantity and unit** (whole number > 0 and pcs / kg / L, shown as e.g. `2 kg`) |
+| --- | --- | --- |
+| A. Soon threshold | Last digit = **4**; digits 4 or 9 correspond to 6 days | **6 days** |
+| B. Sort order | Second-to-last digit = **2**, which is even | **Expiry date ascending**, with an alphabetical A–Z tie-break by product name |
+| C. Extra field | 2 + 0 + 2 + 3 + 0 + 0 + 7 + 2 + 4 = **20**; 20 mod 3 = **2** | **Quantity and unit**: positive whole number and pcs, kg, or L |
 
-Status: `daysLeft = expiry date − today` (calendar days). `daysLeft < 0` → **Expired** (red), `0 … 6` → **Soon** (orange), `> 6` → **OK** (green).
+The number of days remaining is calculated using calendar dates:
 
-The rules are computed in `lib/utils/pantry_rules.dart` (`PantryRules.mine`) and used everywhere in the app and the tests.
+`daysLeft = expiry date − today`
+
+| Status | Condition | Color |
+| --- | --- | --- |
+| Expired | `daysLeft < 0` | Red |
+| Soon | `0 <= daysLeft <= 6` | Orange |
+| OK | `daysLeft > 6` | Green |
+
+The personalized rules are defined in `lib/utils/pantry_rules.dart` through `PantryRules.mine` and are reused throughout the application and its tests.
 
 ## Framework: Flutter (Dart)
 
 I chose Flutter because:
-- one codebase gives a real native Android app (and iOS), and it builds an APK directly;
-- the Material 3 widgets already have everything needed: `Form` with validators, `showDatePicker`, `AlertDialog`, `ListView`;
-- `flutter_test` lets me unit-test the status and sort rules without a device;
-- packages for the two other requirements are simple and official: `http` for the Open Food Facts web service and `shared_preferences` for local storage.
+
+- It supports Android and iOS from a single Dart codebase and can generate an installable Android APK.
+- Material 3 widgets provide the components needed for a clear, user-friendly interface, including forms, validators, date pickers, dialogs and lists.
+- The `flutter_test` package supports automated tests for application logic and widgets.
+- The `http` package provides access to the Open Food Facts API, while `shared_preferences` provides simple persistent local storage.
 
 ## Features
 
-- **List screen**: title `PocketPantry (N)`, each row shows the name, the status label, the days text (`in 3 days`, `today`, `2 days ago`) and the quantity, sorted by expiry date. Empty list shows *Your pantry is empty.*
-- **Add / Edit form**: name required (max 40 characters), expiry date chosen with a date picker (not in the past when adding), quantity (whole number > 0) and unit (pcs, kg, L). Each invalid field shows its message; nothing is saved until the form is valid.
-- **Barcode lookup**: optional barcode + *Look up* button calling `https://world.openfoodfacts.org/api/v2/product/<barcode>.json?fields=product_name`. A progress indicator is shown and the button is disabled while waiting. Messages: *Product not found* / *No connection, try again*. Test barcode: `3017624010701`.
-- **Detail screen**: all fields, *Edit* and *Delete*; Delete opens *Delete &lt;name&gt;?* with *Cancel* and *Delete*.
-- **Persistence**: items are stored as JSON in `shared_preferences` and are still there after restarting the app.
+- **Pantry list:** displays the title `PocketPantry (N)`, the number of items in each expiry status, and a list sorted by expiry date. Each item shows its name, quantity and unit, expiry status and remaining days. An empty-state message appears when no items are saved.
+- **Add and edit items:** product name (required, maximum 40 characters), expiration date, quantity (positive whole number) and unit (pcs, kg or L). New items cannot have a past expiration date. Validation messages prevent invalid data from being saved.
+- **Barcode lookup:** an optional barcode and Look up button request the product name from Open Food Facts. A loading indicator appears while the request is running, and the button is disabled during the request. The application handles product-not-found and connection errors. A sample barcode for testing is `3017624010701`.
+- **Food details:** displays the item name, expiry date, status, remaining days, quantity, unit and optional barcode. The user can edit or delete an item.
+- **Delete confirmation:** displays a confirmation dialog with Cancel and Delete actions before removing the item.
+- **Local persistence:** inventory records are serialized as JSON and saved using `shared_preferences`, allowing them to be restored when the app is reopened.
+
+### Open Food Facts API
+
+The barcode service uses the following endpoint:
+
+```text
+https://world.openfoodfacts.org/api/v2/product/<barcode>.json?fields=product_name
+```
+
+Internet access is required for barcode lookup. The remaining pantry features work with local data.
 
 ## Project structure
 
 | File | Responsibility |
-|---|---|
-| `lib/main.dart` | Entry point, theme, starts the app with my rules |
-| `lib/models/food_item.dart` | Food item model and JSON conversion |
-| `lib/utils/pantry_rules.dart` | My rules, days left, status, days text |
-| `lib/utils/inventory_sort.dart` | Sort by expiry date with name tie-break |
-| `lib/utils/presentation.dart` | Colors, labels, date format |
-| `lib/widgets/status_badge.dart` | Colored status label |
-| `lib/services/barcode_service.dart` | HTTP request to Open Food Facts |
-| `lib/services/storage_service.dart` | Save / load the list with shared_preferences |
-| `lib/screens/home_screen.dart` | List screen |
-| `lib/screens/food_form_screen.dart` | Add / Edit form with validation and barcode lookup |
-| `lib/screens/food_detail_screen.dart` | Detail screen, edit and delete dialog |
-| `test/pantry_rules_test.dart` | Tests for my rules, status rule and sort rule |
+| --- | --- |
+| `lib/main.dart` | Application entry point and global theme |
+| `lib/models/food_item.dart` | Food item model and JSON serialization |
+| `lib/utils/pantry_rules.dart` | Personalized rules, expiry status and remaining days |
+| `lib/utils/inventory_sort.dart` | Expiry date sorting and alphabetical tie-break |
+| `lib/utils/presentation.dart` | Colors, labels and date formatting |
+| `lib/widgets/status_badge.dart` | Color-coded expiry status badge |
+| `lib/services/barcode_service.dart` | Open Food Facts HTTP requests |
+| `lib/services/storage_service.dart` | Local inventory saving and loading |
+| `lib/screens/home_screen.dart` | Pantry list and empty state |
+| `lib/screens/food_form_screen.dart` | Add/Edit form, validation and barcode lookup |
+| `lib/screens/food_detail_screen.dart` | Food details, editing and delete confirmation |
+| `test/pantry_rules_test.dart` | Unit tests for personalized rules and inventory logic |
+| `test/widget_test.dart` | Widget tests for the user interface |
+| `screenshots/` | Screenshots from the physical Android device |
+| `android/` | Android platform and build configuration |
 
-## How to run the app
+## How to run the app from source
 
-Requirements: Flutter SDK (3.x) and an Android emulator or phone with USB debugging.
+### Requirements
+
+- Flutter SDK (3.x, compatible with the project dependencies)
+- Android SDK and the required build tools
+- Android emulator or physical Android phone with USB debugging enabled
+
+Clone the repository, install dependencies and run:
 
 ```bash
-# first time only: creates the android/ folder and adds the INTERNET permission
-powershell -ExecutionPolicy Bypass -File .\setup_android.ps1   # Windows
+git clone https://github.com/madeleinefarah/PocketPantry.git
+cd PocketPantry
 flutter pub get
 flutter run
 ```
 
-Build the APK:
+The Android platform files and Internet permission are already included in the repository. There is no need to run the Android setup script again for this version.
+
+### Build the release APK
 
 ```bash
 flutter build apk --release
-# output: build/app/outputs/flutter-apk/app-release.apk
 ```
 
-## How to run the tests
+Output file:
 
-```bash
-flutter test
+```text
+build/app/outputs/flutter-apk/app-release.apk
 ```
-
-The tests check my three rules, the status rule at −1, 0, 6 (threshold) and 7 (threshold + 1), the sort by expiry date and its A–Z tie-break, the days text and JSON saving.
-
-## Screenshots
-
-| List | Empty list | Add (validation errors) |
-|---|---|---|
-| ![List](screenshots/list.png) | ![Empty](screenshots/empty.png) | ![Add](screenshots/add_errors.png) |
-
-| Barcode lookup | Detail | Delete dialog |
-|---|---|---|
-| ![Lookup](screenshots/lookup.png) | ![Detail](screenshots/detail.png) | ![Delete](screenshots/delete_dialog.png) |
-
-## One thing I would improve
-
-Add local notifications that remind the user when an item becomes *Soon*, and a camera barcode scanner so the barcode doesn't have to be typed.
-
-## Links
-
-- Screen recording: *(link)*
-- APK: *(link)*
 
 ### Install on a physical Android phone
 
-Download the APK using the link at the bottom of this README.
-Open the downloaded APK on the Android device and install it.
-Flutter, Android Studio, an emulator, and USB debugging are not
-required when installing the prebuilt APK.
+1. Open the APK download link in the Links section below on an Android device.
+2. Download the APK and open the downloaded file.
+3. Follow Android's installation prompts. If required, allow installation from that specific trusted source.
+4. Open PocketPantry once installation is complete.
 
-## Android build troubleshooting
+Flutter, Android Studio, an emulator and USB debugging are not required to install the prebuilt APK.
 
-The following Android components were required for my
-Windows release build:
+### Android build troubleshooting
+
+The following Android components were required for my Windows release build:
 
 - Android SDK Platform 35
 - Android SDK Platform 36
 - NDK 28.2.13676358
 - CMake 3.22.1
 
-If automatic NDK installation fails, install the required
-version manually through Android Studio's SDK Manager,
-under SDK Tools > Show Package Details.
+If the automatic NDK installation fails, install the specified version manually in Android Studio under **SDK Manager → SDK Tools → Show Package Details → NDK (Side by side)**.
 
-The first release build may take longer because Gradle
-downloads the required dependencies.
+The first release build may take longer while Gradle downloads the required dependencies.
+
+## How to run the tests
+
+From the project root:
+
+```bash
+flutter test
+flutter analyze
+```
+
+The unit tests cover the three personalized rules, expiry status boundaries at −1, 0, 6 and 7 days, expiry date sorting, alphabetical tie-breaks, remaining-days text and JSON serialization. Widget tests cover the pantry screen and navigation to the add-item form.
+
+## Screenshots
+
+The following images were captured from the application running on a physical Android phone, including frames extracted from its screen recording.
+
+| Pantry list | Empty pantry | Form validation |
+| :---: | :---: | :---: |
+| ![Pantry list with color-coded statuses](screenshots/list.png) | ![Empty pantry screen](screenshots/empty.png) | ![Add food item validation errors](screenshots/add_errors.png) |
+
+| Barcode lookup form | Food details | Delete confirmation |
+| :---: | :---: | :---: |
+| ![Barcode lookup interface](screenshots/lookup.png) | ![Food item details](screenshots/detail.png) | ![Delete confirmation dialog](screenshots/delete_dialog.png) |
+
+## Future improvement
+
+I would add local notifications to remind users when products enter the Soon category. A camera-based barcode scanner would also make adding products faster by removing the need to enter barcodes manually.
 
 ## Links
 
-- [Screen recording and screenshots](https://drive.google.com/drive/folders/1A_NnZCTRcQkbqk6mRMrDzIQSBjca7zxd?usp=sharing)
-- [Download Android APK](https://drive.google.com/file/d/1lI65OudWP-yFZ-BDOcixRmB7rkOncUr9/view?usp=sharing)
+- [GitHub repository](https://github.com/madeleinefarah/PocketPantry)
+- [Screen recording and screenshots — Google Drive](https://drive.google.com/drive/folders/1A_NnZCTRcQkbqk6mRMrDzIQSBjca7zxd?usp=sharing)
+- [Download the Android APK — Google Drive](https://drive.google.com/file/d/1lI65OudWP-yFZ-BDOcixRmB7rkOncUr9/view?usp=sharing)
