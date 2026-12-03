@@ -119,3 +119,8 @@ under SDK Tools > Show Package Details.
 
 The first release build may take longer because Gradle
 downloads the required dependencies.
+
+## Links
+
+- [Screen recording and screenshots](https://drive.google.com/drive/folders/1A_NnZCTRcQkbqk6mRMrDzIQSBjca7zxd?usp=sharing)
+- [Download Android APK](https://drive.google.com/file/d/1lI65OudWP-yFZ-BDOcixRmB7rkOncUr9/view?usp=sharing)
